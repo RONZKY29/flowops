@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowOps — CRM automation command center</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1117;--surface:#161c26;--glass:rgba(255,255,255,.05);--line:#242d3d;--ink:#eef2f9;--muted:#8b97ad;--orange:#ff6b2c;--orange-soft:#ffa06e;--good:#3ddc84;--warn:#ffb03f;--bad:#ff5f6e;--blue:#4d9fff;}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Inter,sans-serif;color:var(--ink);background:radial-gradient(900px 500px at 85% -10%,rgba(255,107,44,.12),transparent),radial-gradient(700px 500px at 0% 110%,rgba(77,159,255,.08),transparent),var(--bg)}
+h1,h2,h3{font-family:'Space Grotesk',sans-serif}
+.mono{font-family:'JetBrains Mono',monospace}
+button{font-family:'Space Grotesk',sans-serif;cursor:pointer}
+header{position:sticky;top:0;z-index:50;background:rgba(13,17,23,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav{max-width:1200px;margin:0 auto;padding:15px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px}
+.logo span{color:var(--orange)}
+.pill-badge{display:inline-flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:6px 16px;font-size:12.5px;font-weight:600}
+.pill-badge .dot{width:8px;height:8px;border-radius:50%;background:var(--orange);box-shadow:0 0 10px var(--orange);animation:blink 1.3s infinite}
+@keyframes blink{50%{opacity:.3}}
+main{max-width:1200px;margin:0 auto;padding:26px 24px 90px}
+.hero{padding:30px 0 10px}
+h1{font-size:clamp(30px,4.5vw,46px);letter-spacing:-.02em;line-height:1.05}
+h1 em{color:var(--orange);font-style:normal}
+.lead{max-width:640px;color:var(--muted);font-size:15.5px;line-height:1.6;margin:12px 0 0}
+/* ROI strip */
+.roi{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:26px 0}
+.r{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px}
+.r .l{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;border-bottom:1px dotted #3a475c;display:inline-block;cursor:help;margin-bottom:7px}
+.r .v{font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:600}
+.r .v.orange{color:var(--orange)}
+.r .v.good{color:var(--good)}
+.r .s{font-size:11.5px;color:var(--muted);margin-top:4px}
+/* layout */
+.grid2{display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start}
+@media(max-width:960px){.grid2{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:16px}
+.panel h2{font-size:16px;margin-bottom:14px;display:flex;align-items:center;gap:9px}
+.panel h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--orange)}
+/* lead feed */
+.leadcard{border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:10px;animation:drop .4s;background:rgba(255,255,255,.02)}
+@keyframes drop{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+.leadcard .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.leadcard .nm{font-weight:600;font-size:14px}
+.score{font-family:'JetBrains Mono',monospace;font-size:12px;border-radius:999px;padding:3px 11px;font-weight:600}
+.s-hot{background:rgba(255,107,44,.18);color:var(--orange);border:1px solid rgba(255,107,44,.45)}
+.s-warm{background:rgba(255,176,63,.14);color:var(--warn);border:1px solid rgba(255,176,63,.4)}
+.s-cold{background:rgba(139,151,173,.12);color:var(--muted);border:1px solid #3a475c}
+.leadcard .meta{font-size:12px;color:var(--muted)}
+.leadcard .tl{margin-top:9px;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.9;color:var(--muted)}
+.leadcard .tl b{color:var(--good);font-weight:500}
+.leadcard .tl .pend{color:#5c6b84}
+.sla-bad{color:var(--bad)!important;font-weight:600}
+/* form */
+.form label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:10px 0 4px;font-family:'Space Grotesk',sans-serif}
+.form input,.form select{width:100%;border:1px solid var(--line);border-radius:11px;padding:10px 13px;background:var(--bg);color:var(--ink);font-size:13.5px;font-family:Inter}
+.form button{width:100%;margin-top:14px;background:var(--orange);color:#1a0d04;border:none;border-radius:999px;padding:12px;font-size:14px;font-weight:700}
+.form button:hover{box-shadow:0 0 24px rgba(255,107,44,.45)}
+/* pipeline board */
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:760px){.board{grid-template-columns:repeat(2,1fr)}}
+.col{background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:14px;padding:12px;min-height:120px}
+.col h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px;display:flex;justify-content:space-between}
+.col h3 .n{font-family:'JetBrains Mono',monospace;color:var(--ink)}
+.chip{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;margin-bottom:8px;animation:drop .35s}
+.chip .mono{font-size:10px;color:var(--muted)}
+.chip.won{border-color:rgba(61,220,132,.45)}
+.chip.lost{opacity:.5}
+/* reps */
+.reps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.rep{border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.rep .av{font-size:26px}
+.rep .nm{font-size:13px;font-weight:600;margin:4px 0 2px}
+.rep .ld{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)}
+.rep.busy{border-color:rgba(255,176,63,.4)}
+.rep .st{font-size:10.5px;border-radius:999px;padding:2px 9px;font-family:'JetBrains Mono',monospace}
+.st.on{background:rgba(61,220,132,.14);color:var(--good)}
+.st.busy{background:rgba(255,176,63,.14);color:var(--warn)}
+/* feed */
+.feed{font-family:'JetBrains Mono',monospace;font-size:12px;line-height:2;color:var(--muted);max-height:230px;overflow-y:auto}
+.feed b{color:var(--orange)}
+.feed .alert{color:var(--bad)}
+.feed .res{color:var(--good)}
+.biz{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.biz li{color:var(--muted);font-size:14px}
+.biz li b{color:var(--ink)}
+footer{border-top:1px solid var(--line);padding:28px;text-align:center;font-size:14px;color:var(--muted)}
+footer a{color:var(--orange);font-weight:700;text-decoration:none}
+.demo-badge{position:fixed;bottom:18px;left:18px;background:rgba(13,17,23,.9);border:1px solid var(--line);color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:11px;padding:8px 14px;border-radius:999px;z-index:80}
+.toast{position:fixed;bottom:64px;right:18px;background:#1a0d04;border:1px solid var(--orange);color:var(--orange-soft);padding:12px 18px;border-radius:13px;font-size:13px;opacity:0;transform:translateY(8px);transition:.3s;pointer-events:none;z-index:120;max-width:340px;font-family:'JetBrains Mono',monospace}
+.toast.show{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <span class="logo">⚙ Flow<span>Ops</span> <span class="mono" style="font-size:11px;color:var(--muted);margin-left:8px">Horizon Home Services · CRM autopilot</span></span>
+  <span class="pill-badge"><span class="dot"></span> LIVE — leads arriving &amp; being worked automatically</span>
+</div></header>
+<main>
+  <section class="hero">
+    <h1>Speed to lead wins the job.<br><em>The robot answers in 40 seconds.</em></h1>
+    <p class="lead">78% of customers buy from whoever responds first — and the average business takes 47 minutes. This command center scores every inbound lead, routes it to the right rep, fires the first touch in under a minute, and rescues the ones humans drop.</p>
+  </section>
+
+  <!-- ROI strip: the business case, counting live -->
+  <div class="roi">
+    <div class="r"><span class="l" title="time from lead arrival to first automated touch">Avg first response</span>
+      <div class="v orange" id="rAvg">—</div><div class="s">industry average: 47 min</div></div>
+    <div class="r"><span class="l" title="leads whose first touch beat the 5-minute SLA">SLA met (&lt;5 min)</span>
+      <div class="v good" id="rSla">—</div><div class="s" id="rSlaSub"></div></div>
+    <div class="r"><span class="l" title="no-reply leads re-engaged by the win-back sequence">Leads rescued</span>
+      <div class="v" id="rResc">0</div><div class="s">win-back sequence re-engaged them</div></div>
+    <div class="r"><span class="l" title="rescued + SLA-saved leads × average job value ($480)">Revenue protected</span>
+      <div class="v good" id="rRev">$0</div><div class="s">@ $480 avg job value</div></div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <!-- submit your own -->
+      <div class="panel">
+        <h2><span class="dot"></span> Be the lead — watch yourself get caught</h2>
+        <div class="form">
+          <label>Name</label><input id="fName" placeholder="Jamie Carter">
+          <label>Service needed</label>
+          <select id="fSvc"><option>Water heater replacement</option><option>Panel upgrade</option><option>AC repair</option><option>Drain cleaning</option></select>
+          <label>Urgency</label>
+          <select id="fUrg"><option value="3">Emergency — today</option><option value="2">This week</option><option value="1">Just budgeting</option></select>
+          <button onclick="submitLead()">Submit lead →</button>
+        </div>
+      </div>
+
+      <!-- reps -->
+      <div class="panel">
+        <h2><span class="dot"></span> Routing — who gets it</h2>
+        <div class="reps" id="reps"></div>
+        <p class="mono" style="font-size:11px;color:var(--muted);margin-top:10px">hot leads → senior rep · busy rep → next in round-robin · after-hours → on-call</p>
+      </div>
+    </div>
+
+    <div>
+      <!-- live lead inbox -->
+      <div class="panel">
+        <h2><span class="dot"></span> Live lead inbox <span class="mono" style="font-size:11px;color:var(--muted)">scored &amp; sequenced on arrival</span></h2>
+        <div id="inbox"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- pipeline -->
+  <div class="panel">
+    <h2><span class="dot"></span> Pipeline — moves itself from activity, not memory</h2>
+    <div class="board" id="board"></div>
+  </div>
+
+  <!-- automation log -->
+  <div class="panel">
+    <h2><span class="dot"></span> Automation log</h2>
+    <div class="feed" id="feed"></div>
+  </div>
+
+  <!-- business framing -->
+  <div class="panel">
+    <h2><span class="dot"></span> Why this pays for itself</h2>
+    <ul class="biz">
+      <li>→ <b>Speed to lead:</b> first touch in seconds, not when someone checks the inbox</li>
+      <li>→ <b>No favorites, no leaks:</b> scoring + round-robin means every lead is worked, logged, owned</li>
+      <li>→ <b>SLA alarms:</b> a breach pings the manager before the customer calls a competitor</li>
+      <li>→ <b>Win-back:</b> the 40% of leads that go quiet get re-engaged automatically</li>
+    </ul>
+  </div>
+</main>
+<footer>Demo built by Ronric Manguiat — simulated leads, real playbook · <a href="https://portfolio-website-five-delta-67.vercel.app/#contact">Wire this to your CRM →</a></footer>
+<span class="demo-badge">live demo — simulated data</span>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+let toastTimer;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2800)}
+function log(m,cls=""){const f=$("feed");f.innerHTML=`<span class="${cls}"><b>→</b> ${new Date().toLocaleTimeString()} · ${m}</span><br>`+f.innerHTML}
+
+/* ---------- reps & routing ---------- */
+const REPS=[
+ {nm:"Maya (senior)",av:"👷‍♀️",busy:false,load:0},
+ {nm:"Derek",av:"🧑‍🔧",busy:false,load:0},
+ {nm:"Priya",av:"👩‍🔧",busy:false,load:0}];
+let rrIdx=0;
+function pickRep(score){
+ if(score>=70&&!REPS[0].busy)return REPS[0];
+ for(let i=0;i<REPS.length;i++){const r=REPS[(rrIdx+i)%REPS.length];
+  if(!r.busy){rrIdx=(rrIdx+i+1)%REPS.length;return r}}
+ return REPS[0]}
+function renderReps(){$("reps").innerHTML=REPS.map(r=>`
+ <div class="rep ${r.busy?'busy':''}"><div class="av">${r.av}</div><div class="nm">${r.nm}</div>
+  <div class="ld">${r.load} active leads</div>
+  <span class="st ${r.busy?'busy':'on'}">${r.busy?"on a job":"available"}</span></div>`).join("")}
+setInterval(()=>{const r=REPS[Math.floor(Math.random()*3)];r.busy=!r.busy;renderReps()},14000);
+
+/* ---------- scoring ---------- */
+const SOURCES=[["Meta lead form",12],["Google LSA",22],["Website form",18],["Referral",25]];
+function scoreLead(l){
+ let s=20+l.urg*18+l.srcW;
+ if(l.svc.includes("heater")||l.svc.includes("Panel"))s+=14;
+ return Math.min(99,s)}
+const band=s=>s>=70?["s-hot","HOT "+s]:s>=45?["s-warm","WARM "+s]:["s-cold","COLD "+s];
+
+/* ---------- state ---------- */
+let leads=[],respTimes=[],slaMet=0,slaTotal=0,rescued=0,won=0;
+const AVG_JOB=480;
+function paintROI(){
+ const avg=respTimes.length?respTimes.reduce((a,b)=>a+b,0)/respTimes.length:0;
+ $("rAvg").textContent=respTimes.length?Math.round(avg)+"s":"—";
+ $("rSla").textContent=slaTotal?Math.round(slaMet/slaTotal*100)+"%":"—";
+ $("rSlaSub").textContent=slaTotal?`${slaMet} of ${slaTotal} leads`:"";
+ $("rResc").textContent=rescued;
+ $("rRev").textContent="$"+((rescued+won)*AVG_JOB).toLocaleString()}
+
+/* ---------- pipeline ---------- */
+const STAGES=["New","Contacted","Qualified","Won / Lost"];
+function renderBoard(){
+ $("board").innerHTML=STAGES.map((st,si)=>{
+  const items=leads.filter(l=>l.stage===si);
+  return `<div class="col"><h3>${st} <span class="n">${items.length}</span></h3>
+   ${items.slice(-5).reverse().map(l=>`<div class="chip ${l.stage===3?(l.won?'won':'lost'):''}">
+    ${l.nm}<div class="mono">${l.svc} · ${l.rep.nm.split(" ")[0]}${l.stage===3?(l.won?" · ✓ won":" · lost"):""}</div></div>`).join("")}</div>`}).join("")}
+
+/* ---------- lead lifecycle ---------- */
+const FIRST=["Rachel T.","Marcus B.","Elena V.","Sam W.","Dana K.","Victor H.","Nina P.","Omar S."];
+function makeLead(nm,svc,urg,src,isUser){
+ const [srcN,srcW]=src;
+ const l={nm,svc,urg,srcN,srcW,at:Date.now(),stage:0,rep:null,won:false,isUser,touches:[]};
+ l.score=scoreLead(l);
+ l.rep=pickRep(l.score);l.rep.load++;
+ leads.push(l);
+ log(`lead in from <b>${srcN}</b>: ${nm} — ${svc} · scored ${l.score} · routed to ${l.rep.nm}`);
+ /* first touch: SMS in 20–80s (sim seconds are compressed: 1s = 1s real here) */
+ const respond=l.rep.busy?310:20+Math.random()*60;
+ slaTotal++;
+ l.touches.push({t:"SMS intro + booking link",eta:respond,done:false});
+ l.touches.push({t:"Email: reviews + pricing guide",eta:respond+30,done:false});
+ l.touches.push({t:"Call task on "+l.rep.nm.split(" ")[0]+"'s list",eta:respond+90,done:false});
+ renderInbox();renderReps();renderBoard();
+ setTimeout(()=>{
+  l.touches[0].done=true;respTimes.push(respond);
+  if(respond<=300){slaMet++;log(`first touch to ${nm} in ${Math.round(respond)}s — SLA met`,"res")}
+  else{log(`⚠ SLA BREACH: ${nm} waited ${Math.round(respond)}s — manager pinged, lead re-routed`,"alert");
+   const nr=pickRep(l.score);l.rep.load--;l.rep=nr;nr.load++;toast("⚠ SLA breach — "+nm+" re-routed to "+nr.nm)}
+  l.stage=1;paintROI();renderInbox();renderBoard();renderReps();
+  if(l.isUser)toast(`📱 ${nm}: SMS sent in ${Math.round(respond)}s — check the inbox card`);
+ },respond*100); /* compressed: 100ms per sim-second */
+ setTimeout(()=>{l.touches[1].done=true;renderInbox()},(respond+30)*100);
+ setTimeout(()=>{l.touches[2].done=true;l.stage=Math.random()<0.75?2:1;renderInbox();renderBoard()},(respond+90)*100);
+ /* outcome */
+ setTimeout(()=>{
+  if(l.stage>=2){
+   if(Math.random()<0.55){l.stage=3;l.won=true;won++;log(`${nm} booked — job won ($${AVG_JOB})`,"res")}
+   else if(Math.random()<0.5){l.stage=3;l.won=false;log(`${nm} went quiet → win-back sequence armed (3 touches over 5 days)`);
+    setTimeout(()=>{if(Math.random()<0.6){rescued++;l.won=true;won++;
+     log(`🎯 WIN-BACK: ${nm} replied to day-2 text — job recovered`,"res");toast("🎯 win-back rescued "+nm)}
+     paintROI();renderBoard()},9000)}
+  }
+  l.rep.load=Math.max(0,l.rep.load-1);
+  paintROI();renderBoard();renderReps()},25000+Math.random()*10000);
+}
+function renderInbox(){
+ $("inbox").innerHTML=leads.slice(-6).reverse().map(l=>{
+  const [cls,txt]=band(l.score);
+  return `<div class="leadcard"><div class="top"><span class="nm">${l.isUser?"⭐ ":""}${l.nm}</span><span class="score ${cls}">${txt}</span></div>
+   <div class="meta">${l.svc} · ${l.srcN} · → ${l.rep.nm}</div>
+   <div class="tl">${l.touches.map(t=>t.done?`<b>✓ ${t.t}</b>`:`<span class="pend">○ ${t.t} (queued)</span>`).join("<br>")}</div></div>`}).join("")}
+
+function submitLead(){
+ const nm=$("fName").value.trim()||"You";
+ makeLead(nm,$("fSvc").value,+$("fUrg").value,[["Website form",18]][0],true);
+ toast("Lead received — watch it get scored, routed and texted");
+ $("fName").value=""}
+
+/* ---------- ambient arrivals ---------- */
+function ambient(){
+ const nm=FIRST[Math.floor(Math.random()*FIRST.length)];
+ const svcs=["Water heater replacement","Panel upgrade","AC repair","Drain cleaning"];
+ makeLead(nm,svcs[Math.floor(Math.random()*svcs.length)],1+Math.floor(Math.random()*3),
+  SOURCES[Math.floor(Math.random()*SOURCES.length)],false)}
+renderReps();renderBoard();paintROI();
+log("command center online · scoring model loaded · SLA = first touch under 5 min");
+ambient();
+setInterval(ambient,12000);
+</script>
+</body>
+</html>
