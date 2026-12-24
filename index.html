@@ -285,10 +285,16 @@ function renderInbox(){
    <div class="meta">${l.svc} · ${l.srcN} · → ${l.rep.nm}</div>
    <div class="tl">${l.touches.map(t=>t.done?`<b>✓ ${t.t}</b>`:`<span class="pend">○ ${t.t} (queued)</span>`).join("<br>")}</div></div>`}).join("")}
 
+const HUB="https://portfolio-website-five-delta-67.vercel.app";
 function submitLead(){
  const nm=$("fName").value.trim()||"You";
  makeLead(nm,$("fSvc").value,+$("fUrg").value,[["Website form",18]][0],true);
  toast("Lead received — watch it get scored, routed and texted");
+ const last=leads[leads.length-1];
+ fetch(HUB+"/api/leads",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({name:nm,service:last.svc,score:last.score,source:"flowops-demo"})})
+  .then(r=>r.json()).then(d=>{if(d.lead){log(`lead synced to the central hub (${d.lead.id}) — it now shows in OpsPilot's event feed`);}})
+  .catch(()=>{});
  $("fName").value=""}
 
 /* ---------- ambient arrivals ---------- */
@@ -308,6 +314,7 @@ function exportLog(){const b=new Blob([$("feed").innerText],{type:"text/plain"})
 
 renderReps();renderBoard();paintROI();renderSim();
 log("command center online · scoring model loaded · SLA = first touch under 5 min");
+fetch(HUB+"/api/leads").then(r=>r.json()).then(d=>{if(d.leads)log(`hub link OK — ${d.leads.length} lead(s) on the shared data layer (${d.durable?"durable":"ephemeral"})`)}).catch(()=>{});
 if(leads.length)log(`restored ${leads.length} closed leads + lifetime stats from your last visit`);
 if(simOn)ambient();
 setInterval(()=>{if(simOn)ambient()},12000);
