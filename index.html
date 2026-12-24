@@ -95,7 +95,7 @@ footer a{color:var(--orange);font-weight:700;text-decoration:none}
 <body>
 <header><div class="nav">
   <span class="logo">⚙ Flow<span>Ops</span> <span class="mono" style="font-size:11px;color:var(--muted);margin-left:8px">Horizon Home Services · CRM autopilot</span></span>
-  <span class="pill-badge"><span class="dot"></span> LIVE — leads arriving &amp; being worked automatically</span>
+  <button class="pill-badge" id="simBtn" onclick="toggleSim()" style="border:1px solid var(--line)"><span class="dot" id="simDot"></span> <span id="simTxt">LIVE — leads arriving &amp; being worked automatically</span></button>
 </div></header>
 <main>
   <section class="hero">
@@ -149,13 +149,15 @@ footer a{color:var(--orange);font-weight:700;text-decoration:none}
 
   <!-- pipeline -->
   <div class="panel">
-    <h2><span class="dot"></span> Pipeline — moves itself from activity, not memory</h2>
+    <h2><span class="dot"></span> Pipeline — moves itself from activity, not memory
+      <span class="mono" style="margin-left:auto;font-size:10.5px;color:var(--muted)">click a card to advance it manually</span></h2>
     <div class="board" id="board"></div>
   </div>
 
   <!-- automation log -->
   <div class="panel">
-    <h2><span class="dot"></span> Automation log</h2>
+    <h2><span class="dot"></span> Automation log
+      <button onclick="exportLog()" class="mono" style="margin-left:auto;background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:5px 12px;font-size:10.5px">⬇ export</button></h2>
     <div class="feed" id="feed"></div>
   </div>
 
@@ -203,16 +205,25 @@ function scoreLead(l){
  return Math.min(99,s)}
 const band=s=>s>=70?["s-hot","HOT "+s]:s>=45?["s-warm","WARM "+s]:["s-cold","COLD "+s];
 
-/* ---------- state ---------- */
-let leads=[],respTimes=[],slaMet=0,slaTotal=0,rescued=0,won=0;
+/* ---------- state (persists across visits) ---------- */
+const SAVED=JSON.parse(localStorage.getItem("fo_state")||"{}");
+let leads=[],respTimes=SAVED.respTimes||[],slaMet=SAVED.slaMet||0,slaTotal=SAVED.slaTotal||0,rescued=SAVED.rescued||0,won=SAVED.won||0;
+let nextId=1;
 const AVG_JOB=480;
+function persist(){localStorage.setItem("fo_state",JSON.stringify({
+ respTimes:respTimes.slice(-60),slaMet,slaTotal,rescued,won,
+ hist:leads.filter(l=>l.stage===3).slice(-12).map(l=>({nm:l.nm,svc:l.svc,score:l.score,won:l.won,repNm:l.rep.nm,srcN:l.srcN}))}))}
+/* rehydrate finished leads from the last visit */
+(SAVED.hist||[]).forEach(h=>{leads.push({id:nextId++,nm:h.nm,svc:h.svc,score:h.score,stage:3,won:h.won,
+ rep:{nm:h.repNm,load:0},srcN:h.srcN,isUser:false,restored:true,
+ touches:[{t:"SMS intro + booking link",done:true},{t:"Email: reviews + pricing guide",done:true},{t:"Call task completed",done:true}]})});
 function paintROI(){
  const avg=respTimes.length?respTimes.reduce((a,b)=>a+b,0)/respTimes.length:0;
  $("rAvg").textContent=respTimes.length?Math.round(avg)+"s":"—";
  $("rSla").textContent=slaTotal?Math.round(slaMet/slaTotal*100)+"%":"—";
  $("rSlaSub").textContent=slaTotal?`${slaMet} of ${slaTotal} leads`:"";
  $("rResc").textContent=rescued;
- $("rRev").textContent="$"+((rescued+won)*AVG_JOB).toLocaleString()}
+ $("rRev").textContent="$"+((rescued+won)*AVG_JOB).toLocaleString();persist()}
 
 /* ---------- pipeline ---------- */
 const STAGES=["New","Contacted","Qualified","Won / Lost"];
@@ -220,14 +231,20 @@ function renderBoard(){
  $("board").innerHTML=STAGES.map((st,si)=>{
   const items=leads.filter(l=>l.stage===si);
   return `<div class="col"><h3>${st} <span class="n">${items.length}</span></h3>
-   ${items.slice(-5).reverse().map(l=>`<div class="chip ${l.stage===3?(l.won?'won':'lost'):''}">
+   ${items.slice(-5).reverse().map(l=>`<div class="chip ${l.stage===3?(l.won?'won':'lost'):''}" ${l.stage<3?`onclick="advance(${l.id})" style="cursor:pointer" title="click to advance"`:""}>
     ${l.nm}<div class="mono">${l.svc} · ${l.rep.nm.split(" ")[0]}${l.stage===3?(l.won?" · ✓ won":" · lost"):""}</div></div>`).join("")}</div>`}).join("")}
+
+function advance(id){const l=leads.find(x=>x.id===id);if(!l||l.stage>=3)return;
+ l.stage++;
+ if(l.stage===3){l.won=true;won++;log(`${l.nm} marked <b>won</b> by manager (+$${AVG_JOB})`,"res");toast("✓ "+l.nm+" marked won")}
+ else log(`${l.nm} advanced to ${STAGES[l.stage]} by manager`);
+ paintROI();renderBoard();persist()}
 
 /* ---------- lead lifecycle ---------- */
 const FIRST=["Rachel T.","Marcus B.","Elena V.","Sam W.","Dana K.","Victor H.","Nina P.","Omar S."];
 function makeLead(nm,svc,urg,src,isUser){
  const [srcN,srcW]=src;
- const l={nm,svc,urg,srcN,srcW,at:Date.now(),stage:0,rep:null,won:false,isUser,touches:[]};
+ const l={id:nextId++,nm,svc,urg,srcN,srcW,at:Date.now(),stage:0,rep:null,won:false,isUser,touches:[]};
  l.score=scoreLead(l);
  l.rep=pickRep(l.score);l.rep.load++;
  leads.push(l);
@@ -280,10 +297,20 @@ function ambient(){
  const svcs=["Water heater replacement","Panel upgrade","AC repair","Drain cleaning"];
  makeLead(nm,svcs[Math.floor(Math.random()*svcs.length)],1+Math.floor(Math.random()*3),
   SOURCES[Math.floor(Math.random()*SOURCES.length)],false)}
-renderReps();renderBoard();paintROI();
+let simOn=localStorage.getItem("fo_sim")!=="off";
+function renderSim(){$("simTxt").innerHTML=simOn?"LIVE — leads arriving &amp; being worked automatically":"PAUSED — click to resume the live simulation";
+ $("simDot").style.background=simOn?"var(--orange)":"var(--muted)";$("simDot").style.boxShadow=simOn?"0 0 10px var(--orange)":"none";
+ $("simDot").style.animation=simOn?"blink 1.3s infinite":"none"}
+function toggleSim(){simOn=!simOn;localStorage.setItem("fo_sim",simOn?"on":"off");renderSim();
+ toast(simOn?"resumed — leads will keep arriving":"paused — your own submissions still work")}
+function exportLog(){const b=new Blob([$("feed").innerText],{type:"text/plain"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="flowops-automation-log.txt";a.click();toast("log exported")}
+
+renderReps();renderBoard();paintROI();renderSim();
 log("command center online · scoring model loaded · SLA = first touch under 5 min");
-ambient();
-setInterval(ambient,12000);
+if(leads.length)log(`restored ${leads.length} closed leads + lifetime stats from your last visit`);
+if(simOn)ambient();
+setInterval(()=>{if(simOn)ambient()},12000);
 </script>
 </body>
 </html>
