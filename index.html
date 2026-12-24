@@ -250,7 +250,7 @@ function makeLead(nm,svc,urg,src,isUser){
  leads.push(l);
  log(`lead in from <b>${srcN}</b>: ${nm} — ${svc} · scored ${l.score} · routed to ${l.rep.nm}`);
  /* first touch: SMS in 20–80s (sim seconds are compressed: 1s = 1s real here) */
- const respond=l.rep.busy?310:20+Math.random()*60;
+ const respond=l.rep.busy?310:20+Math.random()*30;
  slaTotal++;
  l.touches.push({t:"SMS intro + booking link",eta:respond,done:false});
  l.touches.push({t:"Email: reviews + pricing guide",eta:respond+30,done:false});
